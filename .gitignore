@@ -1,0 +1,17 @@
+.DS_Store
+Thumbs.db
+*.log
+
+# Archivos de trabajo, fuentes y resultados generados localmente
+*.folios.json
+*.pdf
+*.xlsx
+*.csv
+*.ttf
+*.otf
+
+# Directorios de salida y configuración local
+output/
+dist/
+.idea/
+.vscode/

@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Folios PDF | Tiro y Retiro</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-container">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="logo-icon"></div>
+        <h1>Folios<span>PDF</span></h1>
+      </div>
+
+      <div class="sidebar-section">
+        <h3>📄 Archivos</h3>
+        <div class="input-row project-actions">
+          <button id="save-project" class="secondary" type="button">Guardar trabajo</button>
+          <button id="load-project" class="secondary" type="button">Cargar trabajo</button>
+        </div>
+        <button id="load-workspace" class="secondary" type="button">Cargar carpeta trabajo</button>
+        <input id="project-input" type="file" accept=".json,application/json" hidden>
+        <input id="workspace-input" type="file" webkitdirectory directory multiple hidden>
+        <p id="project-name" class="file-name">Sin trabajo guardado.</p>
+
+        <label class="file-button">
+          Cargar PDF base
+          <input id="pdf-input" type="file" accept="application/pdf">
+        </label>
+        <p id="pdf-name" class="file-name">Sin PDF. Debe tener 2 páginas.</p>
+
+        <label class="file-button">
+          Cargar Excel / CSV
+          <input id="data-input" type="file" accept=".xlsx,.xlsm,.csv">
+        </label>
+        <p id="data-name" class="file-name">Sin archivo de folios.</p>
+
+        <label class="file-button">
+          Cargar fuente .ttf/.otf
+          <input id="font-input" type="file" accept=".ttf,.otf">
+        </label>
+        <p id="font-name" class="file-name">Helvetica por defecto.</p>
+        <div class="input-field">
+          <label>Fuente guardada</label>
+          <div class="custom-select" id="saved-fonts-select">
+            <button id="saved-fonts-trigger" class="custom-select-trigger" type="button" aria-haspopup="listbox" aria-expanded="false">
+              <span id="saved-fonts-value">Helvetica por defecto</span>
+              <span class="custom-select-arrow"></span>
+            </button>
+            <div id="saved-fonts-options" class="custom-select-options hidden" role="listbox"></div>
+          </div>
+          <select id="saved-fonts" hidden>
+            <option value="">Helvetica por defecto</option>
+          </select>
+        </div>
+        <button id="delete-font" class="secondary">Eliminar fuente guardada</button>
+      </div>
+
+      <div class="control-group">
+        <h3>🧾 Columnas</h3>
+        <label class="check-row">
+          <input id="use-column-position" type="checkbox" checked>
+          Usar columna 1 para tiro y columna 2 para retiro
+        </label>
+        <div id="column-name-options">
+          <div class="input-field">
+            <label>Columna tiro</label>
+            <input id="tiro-column" value="alfanumerico">
+          </div>
+          <div class="input-field">
+            <label>Columna retiro</label>
+            <input id="retiro-column" value="num_correlativo">
+          </div>
+        </div>
+        <small>La fila 1 es encabezado. Por defecto usa posiciones, aunque los títulos vengan con otros nombres.</small>
+      </div>
+
+      <div class="control-group">
+        <h3>⚙️ Salida</h3>
+        <div class="input-field">
+          <label>Nombre base exportación</label>
+          <input id="export-base-name" value="FOLIOS">
+        </div>
+        <div class="input-row">
+          <div class="input-field">
+            <label>Piezas prueba</label>
+            <input id="sample-count" type="number" value="3" min="1">
+          </div>
+          <div class="input-field">
+            <label>Piezas por PDF</label>
+            <input id="block-size" type="number" value="1000" min="1">
+          </div>
+        </div>
+        <details class="advanced">
+          <summary>Ajuste fino PDF</summary>
+          <div class="input-row">
+            <div class="input-field">
+              <label>Escala texto</label>
+              <input id="pdf-font-scale" type="number" value="0.95" step="0.01">
+            </div>
+            <div class="input-field">
+              <label>Offset X</label>
+              <input id="pdf-offset-x" type="number" value="0" step="0.1">
+            </div>
+            <div class="input-field">
+              <label>Offset Y</label>
+              <input id="pdf-offset-y" type="number" value="0" step="0.1">
+            </div>
+          </div>
+          <small>Si el PDF final sale 1 pt más grande, baja la escala. Si se corre, ajusta offsets en puntos PDF.</small>
+        </details>
+        <button id="btn-sample" class="primary">Generar prueba</button>
+        <button id="btn-preview-codes" class="secondary">Activar preview de folios</button>
+        <div id="folio-preview-controls" class="preview-controls hidden">
+          <button id="preview-prev" class="secondary" title="Folio anterior">←</button>
+          <input id="preview-index" type="number" min="1" value="1">
+          <button id="preview-next" class="secondary" title="Folio siguiente">→</button>
+        </div>
+        <button id="btn-generate" class="danger">Generar todos los bloques</button>
+        <progress id="progress" value="0" max="100"></progress>
+        <p id="status">Listo.</p>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <div class="top-bar">
+        <div>
+          <h2>Calibración visual</h2>
+          <p id="page-info">Carga un PDF base para ver la previsualización.</p>
+        </div>
+        <div class="view-toggle">
+          <button id="btn-tiro" class="active">Tiro</button>
+          <button id="btn-retiro">Retiro</button>
+        </div>
+      </div>
+
+      <div id="preview-stage">
+        <div id="zoom-controls">
+          <button id="zoom-in" class="secondary" title="Acercar">+</button>
+          <input id="zoom-value" type="number" value="100" min="30" max="300" step="5" title="Zoom %">
+          <button id="zoom-out" class="secondary" title="Alejar">−</button>
+          <button id="zoom-reset" class="secondary" title="Restablecer">100%</button>
+        </div>
+        <div id="preview-scale-wrapper">
+          <div id="preview-scaled">
+            <canvas id="pdf-canvas"></canvas>
+            <div id="guide-v" class="smart-guide vertical hidden"></div>
+            <div id="guide-h" class="smart-guide horizontal hidden"></div>
+            <div id="folio-box">ABC9K2L01</div>
+          </div>
+        </div>
+        <div id="empty-state">
+          <h2>Preview real del PDF</h2>
+          <p>Haz clic o arrastra el folio sobre la página. La posición se traduce sola a puntos PDF.</p>
+        </div>
+      </div>
+    </main>
+
+    <aside class="properties">
+      <div class="control-group">
+        <h3>🎯 Tiro</h3>
+          <div class="input-row">
+            <div class="input-field">
+              <label>X PDF</label>
+              <input id="tiro-x" type="number" value="50" readonly>
+          </div>
+          <div class="input-field">
+            <label>Y PDF</label>
+            <input id="tiro-y" type="number" value="50" readonly>
+          </div>
+          <div class="input-field">
+            <label>Rot.</label>
+            <input id="tiro-rotation" type="number" value="0">
+            </div>
+          </div>
+          <div class="input-row">
+            <div class="input-field">
+              <label>Ancho caja</label>
+              <input id="tiro-box-width" type="number" value="120" readonly>
+            </div>
+            <div class="input-field">
+              <label>Alto caja</label>
+              <input id="tiro-box-height" type="number" value="24" readonly>
+            </div>
+          </div>
+          <div class="input-row">
+            <div class="input-field">
+              <label>Tamaño</label>
+            <input id="tiro-size" type="number" value="12">
+          </div>
+          <div class="input-field">
+            <label>Color</label>
+            <input id="tiro-color" type="color" value="#000000">
+          </div>
+        </div>
+          <div class="input-field">
+            <label>Alineación</label>
+            <div class="icon-row" data-side="tiro" data-axis="h">
+              <button class="icon-btn active" data-value="Izquierda" title="Alinear izquierda"><img src="icons/align-left.svg" alt=""></button>
+              <button class="icon-btn" data-value="Centro" title="Centrar horizontal"><img src="icons/align-center.svg" alt=""></button>
+              <button class="icon-btn" data-value="Derecha" title="Alinear derecha"><img src="icons/align-right.svg" alt=""></button>
+            </div>
+            <div class="icon-row" data-side="tiro" data-axis="v">
+              <button class="icon-btn active" data-value="Arriba" title="Arriba"><img src="icons/align-top.svg" alt=""></button>
+              <button class="icon-btn" data-value="Medio" title="Centro vertical"><img src="icons/align-middle.svg" alt=""></button>
+              <button class="icon-btn" data-value="Abajo" title="Abajo"><img src="icons/align-bottom.svg" alt=""></button>
+            </div>
+          </div>
+      </div>
+
+      <div class="control-group">
+        <h3>🎯 Retiro</h3>
+          <div class="input-row">
+            <div class="input-field">
+              <label>X PDF</label>
+            <input id="retiro-x" type="number" value="50" readonly>
+          </div>
+          <div class="input-field">
+            <label>Y PDF</label>
+            <input id="retiro-y" type="number" value="50" readonly>
+          </div>
+          <div class="input-field">
+            <label>Rot.</label>
+            <input id="retiro-rotation" type="number" value="0">
+            </div>
+          </div>
+          <div class="input-row">
+            <div class="input-field">
+              <label>Ancho caja</label>
+              <input id="retiro-box-width" type="number" value="120" readonly>
+            </div>
+            <div class="input-field">
+              <label>Alto caja</label>
+              <input id="retiro-box-height" type="number" value="24" readonly>
+            </div>
+          </div>
+          <div class="input-row">
+            <div class="input-field">
+              <label>Tamaño</label>
+            <input id="retiro-size" type="number" value="12">
+          </div>
+          <div class="input-field">
+            <label>Color</label>
+            <input id="retiro-color" type="color" value="#000000">
+          </div>
+        </div>
+          <div class="input-field">
+            <label>Alineación</label>
+            <div class="icon-row" data-side="retiro" data-axis="h">
+              <button class="icon-btn active" data-value="Izquierda" title="Alinear izquierda"><img src="icons/align-left.svg" alt=""></button>
+              <button class="icon-btn" data-value="Centro" title="Centrar horizontal"><img src="icons/align-center.svg" alt=""></button>
+              <button class="icon-btn" data-value="Derecha" title="Alinear derecha"><img src="icons/align-right.svg" alt=""></button>
+            </div>
+            <div class="icon-row" data-side="retiro" data-axis="v">
+              <button class="icon-btn active" data-value="Arriba" title="Arriba"><img src="icons/align-top.svg" alt=""></button>
+              <button class="icon-btn" data-value="Medio" title="Centro vertical"><img src="icons/align-middle.svg" alt=""></button>
+              <button class="icon-btn" data-value="Abajo" title="Abajo"><img src="icons/align-bottom.svg" alt=""></button>
+            </div>
+          </div>
+      </div>
+
+      <div class="control-group">
+        <h3>✍️ Texto fijo independiente</h3>
+        <button id="add-fixed-text" class="secondary">Agregar texto fijo</button>
+        <div id="fixed-text-panel" class="hidden">
+          <div class="input-field">
+            <label>Texto</label>
+            <input id="fixed-text-value" value="">
+          </div>
+          <div class="input-row">
+            <div class="input-field">
+              <label>X PDF</label>
+              <input id="fixed-text-x" type="number" readonly>
+            </div>
+            <div class="input-field">
+              <label>Y PDF</label>
+              <input id="fixed-text-y" type="number" readonly>
+            </div>
+            <div class="input-field">
+              <label>Rot.</label>
+              <input id="fixed-text-rotation" type="number" value="0">
+            </div>
+          </div>
+          <div class="input-row">
+            <div class="input-field">
+              <label>Tamaño</label>
+              <input id="fixed-text-size" type="number" value="12">
+            </div>
+            <div class="input-field">
+              <label>Color</label>
+              <input id="fixed-text-color" type="color" value="#000000">
+            </div>
+          </div>
+          <div class="input-field">
+            <label>Alineación</label>
+            <div class="icon-row" data-fixed-axis="h">
+              <button class="icon-btn active" data-value="Izquierda" title="Alinear izquierda"><img src="icons/align-left.svg" alt=""></button>
+              <button class="icon-btn" data-value="Centro" title="Centrar horizontal"><img src="icons/align-center.svg" alt=""></button>
+              <button class="icon-btn" data-value="Derecha" title="Alinear derecha"><img src="icons/align-right.svg" alt=""></button>
+            </div>
+          </div>
+          <button id="delete-fixed-text" class="danger">Borrar texto seleccionado</button>
+        </div>
+        <small>Selecciona un texto fijo en el canvas para editarlo aquí.</small>
+      </div>
+
+      <div id="downloads" class="downloads"></div>
+    </aside>
+  </div>
+
+  <script type="text/js-worker" id="pdf-worker-src">
+importScripts(
+  "https://unpkg.com/pdf-lib/dist/pdf-lib.min.js",
+  "https://unpkg.com/@pdf-lib/fontkit/dist/fontkit.umd.min.js"
+);
+
+const BASELINE_Y_COMPENSATION = 1;
+
+function hexToRgb01(hex) {
+  const cleaned = String(hex || "#000000").replace("#", "");
+  const value = parseInt(cleaned, 16);
+  return {
+    r: ((value >> 16) & 255) / 255,
+    g: ((value >> 8) & 255) / 255,
+    b: (value & 255) / 255
+  };
+}
+
+function sanitizeFileNamePart(value) {
+  return String(value || "")
+    .replace(/[<>:"/\\|?*]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function computeTextOrigin(style, textWidth, fontScale, offsetX, offsetY) {
+  let x = style.x + offsetX;
+  let y = style.y + BASELINE_Y_COMPENSATION + offsetY;
+  const size = style.fontSize * fontScale;
+  const lineHeight = size;
+
+  if (style.align === "Centro") x -= textWidth / 2;
+  if (style.align === "Derecha") x -= textWidth;
+
+  if (style.verticalAlign === "Arriba") y += style.boxHeight - lineHeight;
+  if (style.verticalAlign === "Medio") y += (style.boxHeight - lineHeight) / 2;
+
+  return { x, y, size };
+}
+
+function buildOutputFileName(baseName, mode, startIndex, endIndex) {
+  const safeName = sanitizeFileNamePart(baseName) || "FOLIOS";
+  if (mode === "sample") return `${safeName} PRUEBA.pdf`;
+  return `${safeName} ${String(startIndex + 1).padStart(5, "0")}-${String(endIndex).padStart(5, "0")}.pdf`;
+}
+
+function buildFixedTextStyle(item) {
+  return {
+    text: item.text,
+    x: item.x,
+    y: item.y,
+    boxWidth: 0,
+    boxHeight: item.size * 1.2,
+    rotation: item.rotation,
+    fontSize: item.size,
+    color: item.color,
+    align: item.align,
+    verticalAlign: "Abajo"
+  };
+}
+
+function drawText(page, text, style, font, fontScale, offsetX, offsetY, widthCache) {
+  const normalizedText = String(text ?? "");
+  const size = style.fontSize * fontScale;
+  const widthKey = `${size}::${normalizedText}`;
+  let textWidth = widthCache.get(widthKey);
+  if (textWidth === undefined) {
+    textWidth = font.widthOfTextAtSize(normalizedText, size);
+    widthCache.set(widthKey, textWidth);
+  }
+
+  const origin = computeTextOrigin(style, textWidth, fontScale, offsetX, offsetY);
+  const { width, height } = page.getSize();
+  const x = Math.min(width, Math.max(0, origin.x));
+  const y = Math.min(height, Math.max(0, origin.y));
+  const color = hexToRgb01(style.color);
+
+  page.drawText(normalizedText, {
+    x,
+    y,
+    size: origin.size,
+    font,
+    color: PDFLib.rgb(color.r, color.g, color.b),
+    rotate: PDFLib.degrees(style.rotation)
+  });
+}
+
+async function generatePdfBlock(payload, sourcePdf, blockRows, blockIndex, totalBlocks, startIndex) {
+  const outPdf = await PDFLib.PDFDocument.create();
+  let font;
+  if (payload.fontBytes) {
+    outPdf.registerFontkit(fontkit);
+    font = await outPdf.embedFont(payload.fontBytes, { subset: true });
+  } else {
+    font = await outPdf.embedFont(PDFLib.StandardFonts.Helvetica);
+  }
+
+  const tiroFixedTexts = (payload.fixedTexts || [])
+    .filter((item) => item.side === "tiro")
+    .map(buildFixedTextStyle);
+  const retiroFixedTexts = (payload.fixedTexts || [])
+    .filter((item) => item.side === "retiro")
+    .map(buildFixedTextStyle);
+  const widthCache = new Map();
+
+  for (let rowIndex = 0; rowIndex < blockRows.length; rowIndex += 1) {
+    const row = blockRows[rowIndex];
+
+    const [tiroPage] = await outPdf.copyPages(sourcePdf, [0]);
+    drawText(tiroPage, row.tiro, payload.tiroStyle, font, payload.fontScale, payload.offsetX, payload.offsetY, widthCache);
+    tiroFixedTexts.forEach((style) => {
+      drawText(tiroPage, style.text || "", style, font, payload.fontScale, payload.offsetX, payload.offsetY, widthCache);
+    });
+    outPdf.addPage(tiroPage);
+
+    const [retiroPage] = await outPdf.copyPages(sourcePdf, [1]);
+    drawText(retiroPage, row.retiro, payload.retiroStyle, font, payload.fontScale, payload.offsetX, payload.offsetY, widthCache);
+    retiroFixedTexts.forEach((style) => {
+      drawText(retiroPage, style.text || "", style, font, payload.fontScale, payload.offsetX, payload.offsetY, widthCache);
+    });
+    outPdf.addPage(retiroPage);
+
+    if ((rowIndex + 1) % 25 === 0 || rowIndex === blockRows.length - 1) {
+      self.postMessage({
+        type: "progress",
+        blockIndex,
+        blockTotal: totalBlocks,
+        folioIndex: rowIndex + 1,
+        folioTotal: blockRows.length
+      });
+    }
+  }
+
+  const bytes = await outPdf.save({ useObjectStreams: true });
+  const endIndex = startIndex + blockRows.length;
+  const fileName = buildOutputFileName(payload.exportBaseName, payload.mode, startIndex, endIndex);
+  return { bytes, fileName };
+}
+
+self.onmessage = async (event) => {
+  if (event.data?.type !== "generate") return;
+
+  try {
+    const payload = event.data.payload;
+    const totalBlocks = Math.ceil(payload.rows.length / payload.blockSize);
+    const sourcePdf = await PDFLib.PDFDocument.load(payload.pdfBytes, { ignoreEncryption: true });
+    if (sourcePdf.getPageCount() < 2) {
+      throw new Error("El PDF base debe tener 2 páginas: tiro y retiro.");
+    }
+
+    for (let blockIndex = 0; blockIndex < totalBlocks; blockIndex += 1) {
+      const startIndex = blockIndex * payload.blockSize;
+      const endIndex = Math.min(startIndex + payload.blockSize, payload.rows.length);
+      const blockRows = payload.rows.slice(startIndex, endIndex);
+
+      self.postMessage({
+        type: "progress",
+        blockIndex,
+        blockTotal: totalBlocks,
+        folioIndex: 0,
+        folioTotal: blockRows.length
+      });
+
+      const { bytes, fileName } = await generatePdfBlock(
+        payload, sourcePdf, blockRows, blockIndex, totalBlocks, startIndex
+      );
+      self.postMessage({
+        type: "block_done",
+        blockIndex,
+        totalBlocks,
+        fileName,
+        bytes,
+        folioTotal: blockRows.length
+      }, [bytes.buffer]);
+    }
+
+    self.postMessage({ type: "done" });
+  } catch (error) {
+    self.postMessage({
+      type: "error",
+      message: error?.message || "Error desconocido en el Worker PDF."
+    });
+  }
+};
+  </script>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+
+  <script>pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';</script>
+  <script src="https://unpkg.com/pdf-lib/dist/pdf-lib.min.js"></script>
+  <script src="https://unpkg.com/@pdf-lib/fontkit/dist/fontkit.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+  <script src="js/state.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/fonts.js"></script>
+  <script src="js/pdf-engine.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
